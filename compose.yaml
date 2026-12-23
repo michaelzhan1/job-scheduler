@@ -10,13 +10,19 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: password
       POSTGRES_DB: jobs
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
   
   job-scheduler:
     build:
       context: .
       dockerfile: Dockerfile
-    image: job-scheduler:latest
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
     environment:
-      DATABASE_URL: postgres://postgres:password@postgres:5432/jobs
+      DATABASE_URL: postgres://postgres:password@postgres:5432/jobs?sslmode=disable
