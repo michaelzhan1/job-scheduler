@@ -15,9 +15,14 @@ COPY . .
 RUN CGO_ENABLED=0 \
     GOOS=${TARGETOS} \
     GOARCH=${TARGETARCH} \
-    go build -v -o job-scheduler ./cmd/main
+    go build -v -o job-scheduler ./cmd/consumer
 
-FROM debian:bookworm-slim
+RUN CGO_ENABLED=0 \
+    GOOS=${TARGETOS} \
+    GOARCH=${TARGETARCH} \
+    go build -v -o producer ./cmd/producer
+
+FROM debian:bookworm-slim AS job-scheduler
 
 RUN apt-get update && \
     apt-get install -y ca-certificates && \
@@ -28,3 +33,15 @@ WORKDIR /app
 COPY --from=builder /app/job-scheduler /app/job-scheduler
 
 CMD ["/app/job-scheduler"]
+
+FROM debian:bookworm-slim AS producer
+
+RUN apt-get update && \
+    apt-get install -y ca-certificates && \
+    rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY --from=builder /app/producer /app/producer
+
+CMD ["/app/producer"]
